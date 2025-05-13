@@ -1,6 +1,5 @@
 import json
 
-
 def remove_criteria(criteria_text, categories_to_remove):
     """
     Remove criteria entries whose category is in the categories_to_remove list.

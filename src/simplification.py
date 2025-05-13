@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict
 from langchain.prompts import PromptTemplate
 from langchain.chat_models import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
@@ -9,15 +9,11 @@ def get_simplification_format_instruction():
     class Criterion(BaseModel):
         simplified_criterion: str
 
-    class Criteria(BaseModel):
-        inclusion_criteria: List[Criterion]
-        exclusion_criteria: Optional[List[Criterion]] = None
-
-    criterion_parser = JsonOutputParser(pydantic_object=Criteria)
+    criterion_parser = JsonOutputParser(pydantic_object=Criterion)
     return criterion_parser, criterion_parser.get_format_instructions()
 
 
-def criterion_simplification(criteria_text, config=None):
+def simplify_single_criterion(criterion: str, config=None) -> Dict[str, str]:
     criterion_parser, format_instruction = get_simplification_format_instruction()
 
     prompt = PromptTemplate(
@@ -42,7 +38,6 @@ def criterion_simplification(criteria_text, config=None):
 
         Criterion: {criterion}
         Output:
-
         """,
         input_variables=["criterion"],
         partial_variables={"format_instructions": format_instruction},
@@ -50,4 +45,17 @@ def criterion_simplification(criteria_text, config=None):
 
     model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
     chain = prompt | model | criterion_parser
-    return chain.invoke({"criterion": criteria_text}, config=config)
+    return chain.invoke({"criterion": criterion}, config=config)
+
+
+def simplify_criteria(
+    segmentation_result: Dict[str, List[str]],
+    config=None
+) -> Dict[str, List[Dict[str, str]]]:
+    def simplify_list(criteria_list: List[str]) -> List[Dict[str, str]]:
+        return [simplify_single_criterion(crit, config=config) for crit in criteria_list]
+
+    return {
+        "inclusion_criteria": simplify_list(segmentation_result.get("inclusion_criteria", [])),
+        "exclusion_criteria": simplify_list(segmentation_result.get("exclusion_criteria", []))
+    }

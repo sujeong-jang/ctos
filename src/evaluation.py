@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Literal, Dict, Any
+from typing import Literal, Dict, Any, List
 from langchain.prompts import PromptTemplate
 from langchain.chat_models import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
@@ -8,10 +8,6 @@ from src.example_inputs import criterion_example, original_sql_example, correcte
 
 
 def get_evaluation_format_instruction():
-    """
-    Returns the output parser and format instructions
-    for SQL evaluation based on OMOP CDM best practices.
-    """
     class Criterion(BaseModel):
         simplified_criterion: str
         original_sql: str
@@ -23,37 +19,61 @@ def get_evaluation_format_instruction():
     return parser, parser.get_format_instructions()
 
 
-def evaluate_query(
-    criterion: str,
+def evaluate_single_query(
+    simplified_criterion: str,
     original_sql: str,
-    config=None
-) -> Dict[str, Any]:
-    """
-    Evaluates whether the SQL query correctly implements the simplified criterion.
-    If not, returns a corrected version along with the reason.
-    """
+    config=None,
+    max_retries: int = 3
+    ) -> Dict[str, Any]:
     parser, format_instruction = get_evaluation_format_instruction()
 
     prompt = PromptTemplate(
         template="""
         You are a clinical informatics and OMOP-CDM expert.
-        Your task is to evaluate whether the SQL query correctly implements the given criterion.
+        You specialize in verifying whether SQL queries accurately implement clinical eligibility criteria using OMOP-CDM conventions and best practices.
 
-        If the SQL is correct, return it unchanged and mark "is_modified": "No".
-        If corrections are needed, return the corrected version, reason, and mark "is_modified": "Yes".
+        ## Task
+        - If the SQL is correct, return it unchanged and specify "is_modified": "No".
+        - If the SQL needs improvement or correction, return the updated SQL, explain the reason, and set "is_modified": "Yes".
+
+        ## Instructions
+        - The SQL must use standard OMOP-CDM tables such as condition_occurrence, measurement, observation, drug_exposure, procedure_occurrence, visit_occurrence, person, and concept.
+        - When referencing clinical concepts:
+        - Ensure that the concept table is properly joined using concept_id.
+        - Use concept_code and vocabulary_id to identify the correct clinical term.
+        - If a parent concept is referenced, descendant concepts must be included using the concept_ancestor table.
+        - All date-based conditions (e.g., condition_start_date, measurement_date) must fall within the person’s observation_period.
+        - For measurement values:
+        - value_as_number must be properly constrained.
+        - unit_concept_id should be checked for correctness or consistency.
+        - For negation or absence logic, use NOT EXISTS or LEFT JOIN ... IS NULL as appropriate.
+        - Use INTERSECT to combine inclusion criteria (AND logic), UNION to combine multiple exclusion criteria (OR logic), and EXCEPT or NOT IN to exclude patients meeting exclusion criteria.
+        - The SELECT clause must only return DISTINCT person_id. No other fields are allowed.
+        - If the SQL correctly implements the criterion, return the original SQL without changes and mark "is_modified": "No".
+        - If the SQL requires improvement or correction, return the corrected version and provide a clear explanation in the "reason" field, along with "is_modified": "Yes".
+        - Always include all required fields in the output: simplified_criterion, original_sql, corrected_sql, reason, and is_modified.
+        - Do not leave any field empty. For example, if no correction is needed, still provide a reason such as "SQL already correct.".
+        - Only return the JSON object as output.
 
         {format_instructions}
 
-        Criterion (example): {criterion_example}
-        Original SQL (example): {original_sql_example}
-        Corrected SQL (example): {corrected_sql_example}
+        Criterion (example1): {evaluation_criterion_example1}
+        Original SQL (example1): {original_sql_example1}
+        Corrected SQL (example1): {corrected_sql_example1}
+
+        Criterion (example2): {evaluation_criterion_example2}
+        Original SQL (example2): {original_sql_example2}
+        Corrected SQL (example2): {corrected_sql_example2}
 
         Criterion: {criterion}
         Original SQL: {original_sql}
+        Corrected SQL:
+
         """,
         input_variables=[
             "criterion", "original_sql",
-            "criterion_example", "original_sql_example", "corrected_sql_example"
+            "evaluation_criterion_example1", "original_sql_example1", "corrected_sql_example1",
+            "evaluation_criterion_example2", "original_sql_example2", "corrected_sql_example2"
         ],
         partial_variables={"format_instructions": format_instruction},
     )
@@ -61,56 +81,61 @@ def evaluate_query(
     model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
     chain = prompt | model | parser
 
-    return chain.invoke({
-        "criterion": criterion,
+    retry_count = 0
+    while retry_count < max_retries:
+        try:
+            return chain.invoke({
+                "criterion": simplified_criterion,
+                "original_sql": original_sql,
+                "evaluation_criterion_example1": evaluation_criterion_example1,
+                "original_sql_example1": original_sql_example1,
+                "corrected_sql_example1": corrected_sql_example1,
+                "evaluation_criterion_example2": evaluation_criterion_example2,
+                "original_sql_example2": original_sql_example2,
+                "corrected_sql_example2": corrected_sql_example2
+            }, config=config)
+        except Exception as e:
+            retry_count += 1
+            print(f"⚠️ Evaluation error (retry {retry_count}): {e}")
+
+    # Fallback after retries
+    return {
+        "simplified_criterion": simplified_criterion,
         "original_sql": original_sql,
-        "criterion_example": criterion_example,
-        "original_sql_example": original_sql_example,
-        "corrected_sql_example": corrected_sql_example
-    }, config=config)
+        "corrected_sql": original_sql,
+        "reason": f"Evaluation failed after {max_retries} attempts. Using original SQL.",
+        "is_modified": "No"
+    }
 
 
-def get_corrected_sql_json(sql_generation_dict: Dict[str, Any], config=None, max_retries: int = 3) -> Dict[str, Any]:
-    """
-    Evaluates and corrects all SQL queries from a row's sql_generation output.
-    Automatically retries up to max_retries times.
-    Falls back to original SQL if all retries fail.
-    """
+def evaluate_sql_queries(
+    sql_generation_dict: Dict[str, List[Dict[str, str]]],
+    config=None
+) -> Dict[str, List[Dict[str, str]]]:
+ 
     result = {"inclusion_criteria": [], "exclusion_criteria": []}
 
     for section in ["inclusion_criteria", "exclusion_criteria"]:
         for item in sql_generation_dict.get(section, []):
-            crit = item.get("simplified_criterion", "")
-            sql = item.get("sql_query", "")
+            simplified_criterion = item.get("simplified_criterion", "")
+            original_sql = item.get("sql_query", "")
 
-            success = False
-            retry_count = 0
+            evaluated = evaluate_single_query(
+                simplified_criterion=simplified_criterion,
+                original_sql=original_sql,
+                config=config
+            )
 
-            while retry_count < max_retries and not success:
-                try:
-                    correction = evaluate_query(
-                        criterion=crit,
-                        original_sql=sql,
-                        config=config
-                    )
-                    success = True
-                except Exception as e:
-                    retry_count += 1
-                    print(f"⚠️ Evaluation error (retry {retry_count}): {e}")
-                    if retry_count == max_retries:
-                        correction = {
-                            "corrected_sql": sql,
-                            "reason": f"Evaluation failed after {max_retries} attempts. Using original SQL.",
-                            "is_modified": "No"
-                        }
+            # If fallback was returned manually
+            if "corrected_sql" not in evaluated:
+                evaluated = {
+                    "simplified_criterion": simplified_criterion,
+                    "original_sql": original_sql,
+                    "corrected_sql": original_sql,
+                    "reason": "No result returned.",
+                    "is_modified": "No"
+                }
 
-            result[section].append({
-                "simplified_criterion": crit,
-                "original_sql": sql,
-                "corrected_sql": correction.get("corrected_sql", sql),
-                "reason": correction.get("reason", "No reason provided."),
-                "is_modified": correction.get("is_modified", "No")
-            })
+            result[section].append(evaluated)
 
     return result
-

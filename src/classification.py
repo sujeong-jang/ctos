@@ -36,6 +36,7 @@ def criterion_classification(criterion, config=None):
         {format_instructions}
 
         Criterion: {criterion}
+        Output:
         """,
         input_variables=["criterion"],
         partial_variables={"format_instructions": format_instruction},
