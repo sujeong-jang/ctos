@@ -4,7 +4,14 @@ from langchain.prompts import PromptTemplate
 from langchain.chat_models import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 
-from src.example_inputs import criterion_example, original_sql_example, corrected_sql_example
+from src.example_inputs import (
+    evaluation_criterion_example1,
+    original_sql_example1,
+    corrected_sql_example1,
+    evaluation_criterion_example2,
+    original_sql_example2,
+    corrected_sql_example2
+)
 
 
 def get_evaluation_format_instruction():

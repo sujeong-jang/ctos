@@ -3,8 +3,14 @@ from typing import Dict, List, Any
 from langchain.prompts import PromptTemplate
 from langchain.chat_models import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
-
-from src.example_inputs import sql_example_criterion, data_field_example, sql_example
+from src.example_inputs import (
+    sql_generation_criterion_example1,
+    data_fields_example1,
+    generated_sql_example1,
+    sql_generation_criterion_example2,
+    data_fields_example2,
+    generated_sql_example2
+)
 import json
 
 

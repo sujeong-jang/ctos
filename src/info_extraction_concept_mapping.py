@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 from langchain.prompts import PromptTemplate
 from langchain.chat_models import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
-from src.example_inputs import criteria_example, info_example
+from src.example_inputs import info_criteria_example1, info_example1, info_criteria_example2, info_example2
 import json
 
 
@@ -71,7 +71,7 @@ def extract_single_medical_info(criterion: str, config=None) -> Dict[str, Any]:
         {criterion}
 
         """,
-        input_variables=["info_criteria_example1", "info_example1", "info_criteria_example3", "info_example3", "criterion"],
+        input_variables=["info_criteria_example1", "info_example1", "info_criteria_example2", "info_example2", "criterion"],
         partial_variables={"format_instructions": format_instruction},
     )
 
@@ -82,8 +82,8 @@ def extract_single_medical_info(criterion: str, config=None) -> Dict[str, Any]:
         {
             "info_criteria_example1": json.dumps(info_criteria_example1, indent=2),
             "info_example1": json.dumps(info_example1, indent=2),
-            "info_criteria_example3": json.dumps(info_criteria_example3, indent=2),
-            "info_example3": json.dumps(info_example3, indent=2),
+            "info_criteria_example2": json.dumps(info_criteria_example2, indent=2),
+            "info_example2": json.dumps(info_example2, indent=2),
             "criterion": criterion,
         },
         config=config,
