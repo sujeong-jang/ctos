@@ -15,13 +15,31 @@ The pipeline includes the following stages:
 6. **Evaluation and Correction** – Automatically checks and improves SQL quality.
 7. **SQL Merging** – Combines multiple SQL blocks using logical operators (`INTERSECT`, `UNION`, `NOT IN`).
 
+## 🖼️ Pipeline Diagram
+
+The following image shows the entire pipeline flow:
+
+![Pipeline Diagram](../docs/pipeline.png)
+
+---
+
 ## File Structure
 
 ```
-project/
-├── main.py                          # Entry point: runs the full pipeline
-├── requirements.txt                 # Python dependencies
-├── src/
+/ctos
+├── README.md                       # Project overview and instructions
+├── requirements.txt               # Python dependencies
+│
+├── docs/                          # Supplementary documents
+│   └── pipeline.png               # Pipeline diagram
+│
+├── data/                          # Data and results
+│   ├── input/
+│   │   └── ctg_sample.csv         # Sample input file (criteria)
+│   └── output/                    # Output folder (final SQL + intermediate steps)
+│
+├── src/                           # Source code
+│   ├── main.py                    # Pipeline entry point
 │   ├── segmentation.py
 │   ├── simplification.py
 │   ├── classification.py
