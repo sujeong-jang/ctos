@@ -15,7 +15,7 @@ The pipeline includes the following stages:
 6. **Evaluation and Correction** – Automatically checks and improves SQL quality.
 7. **SQL Merging** – Combines multiple SQL blocks using logical operators (`INTERSECT`, `UNION`, `NOT IN`).
 
-## 🖼️ Pipeline Diagram
+## Pipeline Diagram
 
 The following image shows the entire pipeline flow:
 
