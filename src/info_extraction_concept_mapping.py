@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import List, Dict, Any
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 from src.example_inputs import info_criteria_example1, info_example1, info_criteria_example2, info_example2
 import json
@@ -75,7 +75,11 @@ def extract_single_medical_info(criterion: str, config=None) -> Dict[str, Any]:
         partial_variables={"format_instructions": format_instruction},
     )
 
-    model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
+    openai_api_key = (config or {}).get("openai_api_key")
+    if not openai_api_key:
+        raise ValueError("OPENAI_API_KEY not found in config or environment.")
+
+    model = ChatOpenAI(model_name="gpt-4", temperature=0.0, openai_api_key=openai_api_key)
     chain = prompt | model | parser
 
     return chain.invoke(

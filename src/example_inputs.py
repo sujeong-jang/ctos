@@ -99,10 +99,10 @@ generated_sql_example1 = """
     }
 """
 
-sql_generation_criterion_example2 =
-"""
+sql_generation_criterion_example2 = """
     Children aged 3 to 12 years diagnosed with acute lymphoblastic leukemia (ALL), with alanine aminotransferase (ALT) less than 2 times the upper limit of normal.    
 """
+
 data_fields_example2 = """
     [{
       "clinical_term": "acute lymphoblastic leukemia",
@@ -156,14 +156,14 @@ original_sql_example1 = """
 corrected_sql_example1 = """
     {
         "simplified_criterion": "Patients with INR between 2.0 and 3.0 within the last 3 months",
-        "original_sql": """
+        "original_sql": \"""
           SELECT m.person_id
           FROM measurement m
           JOIN concept c ON m.measurement_concept_id = c.concept_id
           WHERE c.concept_code = '34714-6'
             AND m.value_as_number BETWEEN 2.0 AND 3.0;
-          """,
-        "corrected_sql": """
+          \""",
+        "corrected_sql": \"""
           SELECT m.person_id
           FROM measurement m
           JOIN concept c ON m.measurement_concept_id = c.concept_id
@@ -171,7 +171,7 @@ corrected_sql_example1 = """
             AND c.vocabulary_id = 'LOINC'
             AND m.value_as_number BETWEEN 2.0 AND 3.0
             AND m.measurement_date >= CURRENT_DATE - INTERVAL '3 months';
-          """,
+          \""",
         "reason": "The original SQL did not filter by vocabulary_id and did not apply the 3-month temporal condition. The corrected query includes 'LOINC' vocabulary filtering and a date constraint using measurement_date.",
         "is_modified": "Yes"
     }

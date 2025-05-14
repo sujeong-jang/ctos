@@ -1,10 +1,10 @@
 from typing import Dict, Any, List
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 from pydantic import BaseModel
 
-
+# GPT 출력 형식 정의
 def get_classification_format_instruction():
     class Criterion(BaseModel):
         criterion: str
@@ -42,7 +42,11 @@ def criterion_classification(criterion, config=None):
         partial_variables={"format_instructions": format_instruction},
     )
 
-    model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
+    openai_api_key = (config or {}).get("openai_api_key")
+    if not openai_api_key:
+        raise ValueError("OPENAI_API_KEY not found in config or environment.")
+
+    model = ChatOpenAI(model_name="gpt-4", temperature=0.0, openai_api_key=openai_api_key)
     chain = prompt | model | criterion_parser
     return chain.invoke({"criterion": criterion}, config=config)
 

@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Literal, Dict, Any, List
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 
 from src.example_inputs import (
@@ -13,7 +13,7 @@ from src.example_inputs import (
     corrected_sql_example2
 )
 
-
+# 출력 형식 정의
 def get_evaluation_format_instruction():
     class Criterion(BaseModel):
         simplified_criterion: str
@@ -25,7 +25,7 @@ def get_evaluation_format_instruction():
     parser = JsonOutputParser(pydantic_object=Criterion)
     return parser, parser.get_format_instructions()
 
-
+# SQL을 평가하고 수정 여부 판단
 def evaluate_single_query(
     simplified_criterion: str,
     original_sql: str,
@@ -85,9 +85,14 @@ def evaluate_single_query(
         partial_variables={"format_instructions": format_instruction},
     )
 
-    model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
-    chain = prompt | model | parser
+    openai_api_key = (config or {}).get("openai_api_key")
+    if not openai_api_key:
+        raise ValueError("OPENAI_API_KEY not found in config or environment.")
 
+    model = ChatOpenAI(model_name="gpt-4", temperature=0.0, openai_api_key=openai_api_key)
+    chain = prompt | model | parser
+    
+    # 최대 재시도 횟수(n=3)만큼 평가 수행
     retry_count = 0
     while retry_count < max_retries:
         try:
@@ -105,7 +110,7 @@ def evaluate_single_query(
             retry_count += 1
             print(f"⚠️ Evaluation error (retry {retry_count}): {e}")
 
-    # Fallback after retries
+    # 3번 모두 오류 발생 시, 기존 SQL 반환
     return {
         "simplified_criterion": simplified_criterion,
         "original_sql": original_sql,
@@ -114,7 +119,7 @@ def evaluate_single_query(
         "is_modified": "No"
     }
 
-
+# 포함/제외 기준 각각에 대해 평가 수행
 def evaluate_sql_queries(
     sql_generation_dict: Dict[str, List[Dict[str, str]]],
     config=None
@@ -133,7 +138,6 @@ def evaluate_sql_queries(
                 config=config
             )
 
-            # If fallback was returned manually
             if "corrected_sql" not in evaluated:
                 evaluated = {
                     "simplified_criterion": simplified_criterion,

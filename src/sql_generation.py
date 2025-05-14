@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Dict, List, Any
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 from src.example_inputs import (
     sql_generation_criterion_example1,
@@ -86,7 +86,11 @@ def generate_sql_for_criterion(
         partial_variables={"format_instructions": format_instruction},
     )
 
-    model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
+    openai_api_key = (config or {}).get("openai_api_key")
+    if not openai_api_key:
+        raise ValueError("OPENAI_API_KEY not found in config or environment.")
+
+    model = ChatOpenAI(model_name="gpt-4", temperature=0.0, openai_api_key=openai_api_key)
     chain = prompt | model | parser
 
     return chain.invoke({
@@ -96,8 +100,8 @@ def generate_sql_for_criterion(
         "sql_generation_criterion_example2": sql_generation_criterion_example2,
         "data_fields_example2": data_fields_example2,
         "generated_sql_example2": generated_sql_example2,
-        "criterion": criterion,
-        "data_fields": data_fields
+        "criterion": simplified_criterion,
+        "data_fields": criterion_fields
     }, config=config)
 
 

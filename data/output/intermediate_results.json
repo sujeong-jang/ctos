@@ -1,0 +1,148 @@
+{
+  "segmented": {
+    "inclusion_criteria": [
+      "Patients aged 18 to 65 years",
+      "Diagnosed with type 2 diabetes within the past 5 years",
+      "Must be willing to sign informed consent"
+    ],
+    "exclusion_criteria": [
+      "Exclude those with history of severe hypoglycemia"
+    ]
+  },
+  "simplified": {
+    "inclusion_criteria": [
+      {
+        "simplified_criterion": "Patients aged 18 to 65 years"
+      },
+      {
+        "simplified_criterion": "Diagnosed with type 2 diabetes within the past 5 years"
+      }
+    ],
+    "exclusion_criteria": [
+      {
+        "simplified_criterion": "Exclude those with history of severe hypoglycemia"
+      }
+    ]
+  },
+  "classified": {
+    "inclusion_criteria": [
+      {
+        "criterion": "Patients aged 18 to 65 years",
+        "category": "Demographic Eligibility"
+      },
+      {
+        "criterion": "Diagnosed with type 2 diabetes within the past 5 years",
+        "category": "Disease or Condition Specific"
+      },
+      {
+        "criterion": "Must be willing to sign informed consent",
+        "category": "Consent and Comprehension"
+      }
+    ],
+    "exclusion_criteria": [
+      {
+        "criterion": "Exclude those with history of severe hypoglycemia",
+        "category": "Health and Medical History"
+      }
+    ]
+  },
+  "extracted": {
+    "inclusion_criteria": [
+      {
+        "Patients aged 18 to 65 years": {
+          "Patients aged 18 to 65 years": [
+            {
+              "clinical_term": "age",
+              "medical_terminology_system": "",
+              "code": "",
+              "value": "18 and 65",
+              "attribute": "between",
+              "temporal": "",
+              "negation": "No",
+              "domain": "Demographic"
+            }
+          ]
+        }
+      },
+      {
+        "Diagnosed with type 2 diabetes within the past 5 years": {
+          "Diagnosed with type 2 diabetes within the past 5 years": [
+            {
+              "clinical_term": "type 2 diabetes",
+              "medical_terminology_system": "SNOMED",
+              "code": "44054006",
+              "value": "",
+              "attribute": "",
+              "temporal": "within the past 5 years",
+              "negation": "No",
+              "domain": "Condition"
+            }
+          ]
+        }
+      }
+    ],
+    "exclusion_criteria": [
+      {
+        "Exclude those with history of severe hypoglycemia": {
+          "Exclude those with history of severe hypoglycemia": [
+            {
+              "clinical_term": "severe hypoglycemia",
+              "medical_terminology_system": "SNOMED",
+              "code": "609563000",
+              "value": "",
+              "attribute": "",
+              "temporal": "",
+              "negation": "Yes",
+              "domain": "Condition"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "generated_sqls": {
+    "inclusion_criteria": [
+      {
+        "simplified_criterion": "Patients aged 18 to 65 years",
+        "sql_query": "SELECT p.person_id FROM person p WHERE EXTRACT(YEAR FROM AGE(CURRENT_DATE, TO_DATE(CONCAT(p.year_of_birth, '-', p.month_of_birth, '-', p.day_of_birth), 'YYYY-MM-DD'))) BETWEEN 18 AND 65;"
+      },
+      {
+        "simplified_criterion": "Diagnosed with type 2 diabetes within the past 5 years",
+        "sql_query": "SELECT co.person_id FROM condition_occurrence co JOIN concept c ON co.condition_concept_id = c.concept_id WHERE c.concept_code = '44054006' AND c.vocabulary_id = 'SNOMED' AND co.condition_start_date >= (CURRENT_DATE - INTERVAL '5 years');"
+      }
+    ],
+    "exclusion_criteria": [
+      {
+        "simplified_criterion": "Exclude those with history of severe hypoglycemia",
+        "sql_query": "SELECT p.person_id FROM person p LEFT JOIN condition_occurrence co ON p.person_id = co.person_id JOIN concept c ON co.condition_concept_id = c.concept_id WHERE NOT (c.concept_code = '609563000' AND c.vocabulary_id = 'SNOMED');"
+      }
+    ]
+  },
+  "evaluated_sqls": {
+    "inclusion_criteria": [
+      {
+        "simplified_criterion": "Patients aged 18 to 65 years",
+        "original_sql": "SELECT p.person_id FROM person p WHERE EXTRACT(YEAR FROM AGE(CURRENT_DATE, TO_DATE(CONCAT(p.year_of_birth, '-', p.month_of_birth, '-', p.day_of_birth), 'YYYY-MM-DD'))) BETWEEN 18 AND 65;",
+        "corrected_sql": "SELECT p.person_id FROM person p WHERE EXTRACT(YEAR FROM AGE(CURRENT_DATE, TO_DATE(CONCAT(p.year_of_birth, '-', p.month_of_birth, '-', p.day_of_birth), 'YYYY-MM-DD'))) BETWEEN 18 AND 65;",
+        "reason": "Evaluation failed after 3 attempts. Using original SQL.",
+        "is_modified": "No"
+      },
+      {
+        "simplified_criterion": "Diagnosed with type 2 diabetes within the past 5 years",
+        "original_sql": "SELECT co.person_id FROM condition_occurrence co JOIN concept c ON co.condition_concept_id = c.concept_id WHERE c.concept_code = '44054006' AND c.vocabulary_id = 'SNOMED' AND co.condition_start_date >= (CURRENT_DATE - INTERVAL '5 years');",
+        "corrected_sql": "SELECT co.person_id FROM condition_occurrence co JOIN concept c ON co.condition_concept_id = c.concept_id WHERE c.concept_code = '44054006' AND c.vocabulary_id = 'SNOMED' AND co.condition_start_date >= (CURRENT_DATE - INTERVAL '5 years');",
+        "reason": "Evaluation failed after 3 attempts. Using original SQL.",
+        "is_modified": "No"
+      }
+    ],
+    "exclusion_criteria": [
+      {
+        "simplified_criterion": "Exclude those with history of severe hypoglycemia",
+        "original_sql": "SELECT p.person_id FROM person p LEFT JOIN condition_occurrence co ON p.person_id = co.person_id JOIN concept c ON co.condition_concept_id = c.concept_id WHERE NOT (c.concept_code = '609563000' AND c.vocabulary_id = 'SNOMED');",
+        "corrected_sql": "SELECT p.person_id FROM person p LEFT JOIN condition_occurrence co ON p.person_id = co.person_id JOIN concept c ON co.condition_concept_id = c.concept_id WHERE NOT (c.concept_code = '609563000' AND c.vocabulary_id = 'SNOMED');",
+        "reason": "Evaluation failed after 3 attempts. Using original SQL.",
+        "is_modified": "No"
+      }
+    ]
+  }
+}

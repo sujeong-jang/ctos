@@ -1,10 +1,10 @@
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import JsonOutputParser
 
-
+# GPT 출력 형식 정의
 def get_simplification_format_instruction():
     class Criterion(BaseModel):
         simplified_criterion: str
@@ -12,7 +12,7 @@ def get_simplification_format_instruction():
     criterion_parser = JsonOutputParser(pydantic_object=Criterion)
     return criterion_parser, criterion_parser.get_format_instructions()
 
-
+# eligibility criterion 문장 단순화 수행
 def simplify_single_criterion(criterion: str, config=None) -> Dict[str, str]:
     criterion_parser, format_instruction = get_simplification_format_instruction()
 
@@ -43,7 +43,11 @@ def simplify_single_criterion(criterion: str, config=None) -> Dict[str, str]:
         partial_variables={"format_instructions": format_instruction},
     )
 
-    model = ChatOpenAI(model_name="gpt-4", temperature=0.0)
+    openai_api_key = (config or {}).get("openai_api_key")
+    if not openai_api_key:
+        raise ValueError("OPENAI_API_KEY not found in config or environment.")
+
+    model = ChatOpenAI(model_name="gpt-4", temperature=0.0, openai_api_key=openai_api_key)
     chain = prompt | model | criterion_parser
     return chain.invoke({"criterion": criterion}, config=config)
 
