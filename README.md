@@ -19,7 +19,7 @@ The pipeline includes the following stages:
 
 The following image shows the entire pipeline flow:
 
-![Pipeline Diagram](../docs/pipeline.png)
+![Pipeline Diagram](./docs/pipeline.png)
 
 ---
 
