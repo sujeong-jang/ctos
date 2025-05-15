@@ -4,7 +4,7 @@ from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 
 
-def merge_sql_with_gpt(evaluated_sqls: dict, config=None) -> str:
+def merge_sql(evaluated_sqls: dict, config=None) -> str:
     """
     Use GPT to merge evaluated SQL queries (with their corresponding criteria) into a final SQL.
     """
