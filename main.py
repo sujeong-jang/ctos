@@ -6,7 +6,7 @@ from src.simplification import simplify_criteria
 from src.info_extraction_concept_mapping import extract_information
 from src.sql_generation import generate_sql_queries
 from src.evaluation import evaluate_sql_queries
-from src.sql_merge import merge_sql_rowwise_clean
+from src.sql_merge import merge_sql_with_gpt
 
 from dotenv import load_dotenv
 import os
@@ -43,7 +43,8 @@ def run_pipeline(eligibility_text: str, categories_to_filter: list, config=None)
     sql_evaluated = evaluate_sql_queries(sql_generated, config=config)
 
     # Step 8: Merge evaluated SQL queries into a final executable query
-    final_sql = merge_sql_rowwise_clean(sql_evaluated)
+    final_sql = merge_sql_with_gpt(sql_evaluated, config=config)
+
 
     return final_sql, {
         "segmented": segmented,
